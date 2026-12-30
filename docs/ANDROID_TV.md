@@ -53,6 +53,7 @@ of them.
 | PowerOn, PowerOff | The power key, only when the TV is in the other state (see Power) |
 | PowerToggle | The power key |
 | DirectionUp/Down/Left/Right, Select | The D-pad and OK |
+| SelectLong | OK held down for 700 ms: a long press, which opens the menu for the item in focus. Set it as the Hold of the key that sends Select, so a tap selects once and a hold opens the menu (Select alone repeats while held) |
 | Back, Home, Menu, Settings, Info, Guide, Search, Assistant | Those keys |
 | VolumeUp, VolumeDown, Mute | Volume keys. Holding a button repeats, as with any IP command |
 | ChannelUp, ChannelDown, PrevChannel | Channel keys |

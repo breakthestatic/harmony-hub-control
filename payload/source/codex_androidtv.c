@@ -774,6 +774,9 @@ struct cmd {
  * Wake-on-LAN (or the key that was ignored) and report standby for a moment
  * while booting, and a key then would turn them off again. */
 #define CMD_WAIT_MS 8000
+/* SelectLong: how long OK stays down. Android's long-press timeout is
+ * 500 ms; 700 ms leaves room for network jitter. */
+#define LONG_PRESS_MS 700
 #define POWER_ON_WAIT_MS 20000
 #define WAKE_CONFIRM_MS 8000
 #define WAKE_RETRIES 1
@@ -1309,11 +1312,12 @@ static void tv_enqueue(struct tv *t, const struct cmd *c) {
 	if (t->qcount == QLEN) {
 		/* Full: drop the oldest command that isn't a power command, which the
 		 * commands behind it may depend on, nor an input menu part sent
-		 * (which would leave the menu open). */
+		 * (which would leave the menu open), nor a key's release (which
+		 * would leave the key down). */
 		int k = 0;
 		for (int i = 0; i < t->qcount; i++) {
 			const struct cmd *q = &t->q[(t->qhead + i) % QLEN];
-			if (!is_power(q->code) && !(q->code == PSEUDO_MENU && q->step > 0)) { k = i; break; }
+			if (!is_power(q->code) && !(q->code == PSEUDO_MENU && q->step > 0) && q->dir != 2) { k = i; break; }
 		}
 		for (int i = k; i < t->qcount - 1; i++) t->q[(t->qhead + i) % QLEN] = t->q[(t->qhead + i + 1) % QLEN];
 		t->qcount--;
@@ -2077,7 +2081,7 @@ static void http_handle(int fd) {
 		json_str(body, "command", name, sizeof name);
 		struct tv *t = tv_by_id(dev);
 		struct cmd c = { .dir = 3, .at = now_ms() };
-		int ok = 0;
+		int ok = 0, long_press = 0;
 		if (t && !strncasecmp(name, "app:", 4)) {
 			snprintf(c.link, sizeof c.link, "%s", name + 4);
 			ok = 1;
@@ -2104,7 +2108,8 @@ static void http_handle(int fd) {
 					logmsg("TV %s: input slot %d (%s) isn't in its input settings", t->id, slot, base);
 				}
 			} else {
-				c.code = key_lookup(base);
+				long_press = !strcasecmp(base, "SelectLong");
+				c.code = key_lookup(long_press ? "Select" : base);
 				ok = c.code > 0;
 			}
 		}
@@ -2112,7 +2117,16 @@ static void http_handle(int fd) {
 		http_reply(fd, s.b);
 		if (!ok) { logmsg("engine sent an unknown device or command: %s %s", dev, name); return; }
 		if (ok == 2) return;
-		if (c.code == 4 && c.dir == 3) {
+		if (long_press && c.dir == 3) {
+			/* SelectLong: OK held for LONG_PRESS_MS, a long press on the
+			 * TV (an item's menu). The engine has no release for a network
+			 * command, so the hub times it. */
+			c.dir = 1;
+			c.gap_after = LONG_PRESS_MS;
+			tv_enqueue(t, &c);
+			c.dir = 2;
+			c.gap_after = 0;
+		} else if (c.code == 4 && c.dir == 3) {
 			/* Back (and Return, the same code) as the Bluetooth path sends
 			 * it: a press, then a release, not one SHORT. */
 			c.dir = 1;
@@ -2433,6 +2447,15 @@ int main(int argc, char **argv) {
 			if (t->used && t->c && t->c->fd >= 0) { p[np].fd = t->c->fd; p[np].events = conn_events(t->c); owner[np++] = t; }
 		}
 		int timeout = 250;
+		/* Wake for a queued key that waits on a gap (SelectLong's release, the
+		 * input menu's steps), so the gap isn't stretched by up to 250 ms. */
+		long long wnow = now_ms();
+		for (int i = 0; i < MAX_TVS; i++) {
+			struct tv *t = &tvs[i];
+			if (!t->used || !t->qcount) continue;
+			long long nb = t->q[t->qhead].not_before;
+			if (nb > wnow && nb - wnow < timeout) timeout = (int)(nb - wnow);
+		}
 		if (poll(p, (nfds_t)np, timeout) < 0 && errno != EINTR) { logmsg("poll: %s", strerror(errno)); sleep(1); continue; }
 		if (p[0].revents & POLLIN) {
 			int cfd = accept(lfd, NULL, NULL);

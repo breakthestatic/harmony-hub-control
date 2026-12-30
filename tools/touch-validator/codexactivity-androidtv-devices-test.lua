@@ -346,7 +346,9 @@ for _, command in ipairs(entry.Commands) do
   valuesOk = valuesOk and command.TransportType == 64 and command.Parameters[1].Key == "{c}" and
     command.Parameters[1].Value == command.Name
 end
-check("it has the fixed command set (51 commands)", #entry.Commands == 51, #entry.Commands)
+check("it has the fixed command set (52 commands)", #entry.Commands == 52, #entry.Commands)
+check("SelectLong (OK held down) is the last fixed command, after Select",
+  names.Select and names.SelectLong and entry.Commands[52].Name == "SelectLong", entry.Commands[52] and entry.Commands[52].Name)
 check("the command set covers power, navigation, volume and HDMI inputs",
   names.PowerOn and names.PowerOff and names.DirectionUp and names.Select and names.VolumeUp and
     names.Mute and names.InputHdmi1 and names.InputHdmi4 and names.Number9 and names.Home and names.Back)
@@ -435,7 +437,7 @@ check("a TV's inputs are saved with their names, order and slot commands", saved
   inputsOf(e) == "1:Shield=InputHdmi2,2:Xbox=InputHdmi3,3:Live TV=Input6", inputsOf(e))
 check("the input delay is saved", featureOf(e, "InputFeature").InputDelay == 500)
 check("an input's slot command beyond HDMI 4 joins the commands (Input6)",
-  hasCommand(e, "Input6") ~= nil and #e.Commands == 52 and hasCommand(e, "Input6").Parameters[1].Value == "Input6", #e.Commands)
+  hasCommand(e, "Input6") ~= nil and #e.Commands == 53 and hasCommand(e, "Input6").Parameters[1].Value == "Input6", #e.Commands)
 local input6Id = hasCommand(e, "Input6")["Id-"]
 local renamedAgain = androidtv({ devices = { { entity = TV.entity, name = "Den TV", manufacturer = "Hisense", model = "75U8H" } } })
 e = tvEntry()
@@ -451,7 +453,7 @@ local dropped = androidtv({ devices = { { entity = TV.entity, name = "Den TV", m
   inputs = { { name = "Shield", command = "InputHdmi2" } } } } })
 e = tvEntry()
 check("removing the input that used Input6 removes the command", dropped.ok and hasCommand(e, "Input6") == nil and
-  #e.Commands == 51 and hasCommand(e, "InputHdmi4") ~= nil, #e.Commands)
+  #e.Commands == 52 and hasCommand(e, "InputHdmi4") ~= nil, #e.Commands)
 local function refused(inputs, extra)
   local d = { entity = TV.entity, name = "Den TV", manufacturer = "Hisense", model = "75U8H", inputs = inputs }
   for k, v in pairs(extra or {}) do d[k] = v end

@@ -199,6 +199,15 @@ def main() -> int:
             fake.wait_for("key", since=mark, code=4, direction=2)
             sent = [(e["code"], e["direction"]) for e in fake.events[mark:] if e.get("event") == "key"]
             assert sent == [(4, 1), (4, 2)], (name, sent)
+        # SelectLong holds OK down for 700 ms (a long press: an item's menu),
+        # then releases it: OK's press and release, nothing in between.
+        mark = len(fake.events)
+        cmd("SelectLong")
+        fake.wait_for("key", since=mark, code=23, direction=2)
+        keys = [e for e in fake.events[mark:] if e.get("event") == "key"]
+        assert [(e["code"], e["direction"]) for e in keys] == [(23, 1), (23, 2)], keys
+        held = keys[1]["t"] - keys[0]["t"]
+        assert 0.65 <= held <= 0.85, f"SelectLong held OK for {held:.3f} s, not about 0.7 s"
         # A TV without an input URI (this one says it is a FakeCo) gets the HDMI
         # keys, KEYCODE_TV_INPUT_HDMI_1..4, for all four inputs, never an app link.
         assert call(args.port, "/status")["tvs"][0]["vendor"] == "FakeCo"

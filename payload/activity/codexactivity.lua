@@ -5107,7 +5107,10 @@ local ANDROIDTV_COMMAND_NAMES = {
   "Pause", "PlayPause", "Stop", "FastForward", "Rewind", "SkipForward", "SkipBack",
   "Record", "Captions", "Search", "Assistant", "InputHdmi1", "InputHdmi2", "InputHdmi3",
   "InputHdmi4", "InputNext", "Red", "Green", "Yellow", "Blue", "Number0", "Number1",
-  "Number2", "Number3", "Number4", "Number5", "Number6", "Number7", "Number8", "Number9"
+  "Number2", "Number3", "Number4", "Number5", "Number6", "Number7", "Number8", "Number9",
+  -- OK held down for 700 ms (codex_androidtv times it): a hold for Select.
+  -- Last, so a name match on "select" finds Select first.
+  "SelectLong"
 }
 
 -- What differs between the two kinds of devices this writer owns. Only the
