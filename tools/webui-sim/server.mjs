@@ -2297,7 +2297,8 @@ const SIM_ANDROIDTV_COMMANDS = [
   "Pause", "PlayPause", "Stop", "FastForward", "Rewind", "SkipForward", "SkipBack",
   "Record", "Captions", "Search", "Assistant", "InputHdmi1", "InputHdmi2", "InputHdmi3",
   "InputHdmi4", "InputNext", "Red", "Green", "Yellow", "Blue", "Number0", "Number1",
-  "Number2", "Number3", "Number4", "Number5", "Number6", "Number7", "Number8", "Number9"
+  "Number2", "Number3", "Number4", "Number5", "Number6", "Number7", "Number8", "Number9",
+  "SelectLong"
 ];
 const simAndroidTv = {
   tvs: new Map(),
